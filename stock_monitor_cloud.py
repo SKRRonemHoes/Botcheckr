@@ -112,12 +112,13 @@ async def main():
     await user_client.start()
     log.info("User account connected.")
 
-    bot_client = TelegramClient("bot_session", API_ID, API_HASH)
+    bot_client = TelegramClient(StringSession(), API_ID, API_HASH)
     await bot_client.start(bot_token=BOT_TOKEN)
     log.info("Bot started.")
 
-    @bot_client.on(events.NewMessage(pattern="/debug"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/debug"))
     async def cmd_debug(event):
+        log.info("Debug command received!")
         await user_client.send_message(SHOP_BOT, "/start")
         await asyncio.sleep(3)
         messages = await user_client.get_messages(SHOP_BOT, limit=5)
@@ -128,10 +129,11 @@ async def main():
         buttons = [b.text for row in start_reply.buttons for b in row]
         await event.reply("Buttons after /start:\n" + "\n".join(buttons))
 
-    @bot_client.on(events.NewMessage(pattern="/start"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/start"))
     async def cmd_start(event):
         global your_chat_id
         your_chat_id = event.chat_id
+        log.info(f"Start command from chat_id: {your_chat_id}")
         await event.reply(
             "👋 Stock Monitor ready!\n\n"
             "/check — check stock right now\n"
@@ -141,7 +143,7 @@ async def main():
             "/debug — show bot buttons"
         )
 
-    @bot_client.on(events.NewMessage(pattern="/check"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/check"))
     async def cmd_check(event):
         global your_chat_id
         your_chat_id = event.chat_id
@@ -158,7 +160,7 @@ async def main():
                 parse_mode="markdown"
             )
 
-    @bot_client.on(events.NewMessage(pattern="/monitor"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/monitor"))
     async def cmd_monitor(event):
         global monitoring_task, your_chat_id
         your_chat_id = event.chat_id
@@ -167,7 +169,7 @@ async def main():
             return
         monitoring_task = asyncio.create_task(run_monitor(bot_client, user_client))
 
-    @bot_client.on(events.NewMessage(pattern="/stop"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/stop"))
     async def cmd_stop(event):
         global monitoring_task
         if monitoring_task and not monitoring_task.done():
@@ -177,7 +179,7 @@ async def main():
         else:
             await event.reply("Nothing is running right now.")
 
-    @bot_client.on(events.NewMessage(pattern="/status"))
+    @bot_client.on(events.NewMessage(incoming=True, pattern=r"^/status"))
     async def cmd_status(event):
         if monitoring_task and not monitoring_task.done():
             await event.reply(f"✅ Monitoring *active* — every {CHECK_INTERVAL // 60} min.", parse_mode="markdown")
