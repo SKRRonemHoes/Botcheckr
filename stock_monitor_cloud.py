@@ -131,7 +131,18 @@ async def main():
     bot_client = TelegramClient("bot_session", API_ID, API_HASH)
     await bot_client.start(bot_token=BOT_TOKEN)
     log.info("Bot started.")
-
+  
+@bot_client.on(events.NewMessage(pattern="/debug"))
+    async def cmd_debug(event):
+        await user_client.send_message(SHOP_BOT, "/start")
+        await asyncio.sleep(3)
+        messages = await user_client.get_messages(SHOP_BOT, limit=5)
+        start_reply = next((m for m in messages if not m.out and m.buttons), None)
+        if not start_reply:
+            await event.reply("❌ No buttons found after /start")
+            return
+        buttons = [b.text for row in start_reply.buttons for b in row]
+        await event.reply("Buttons after /start:\n" + "\n".join(buttons))
     @bot_client.on(events.NewMessage(pattern="/start"))
     async def cmd_start(event):
         global your_chat_id
