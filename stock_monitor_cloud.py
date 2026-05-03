@@ -1,30 +1,15 @@
-"""
-Telegram Shop Bot — Stock Monitor (Railway / Cloud Edition)
-============================================================
-All credentials come from environment variables — no hardcoded secrets.
-
-Environment variables to set in Railway:
-  API_ID          → your integer api_id
-  API_HASH        → your api_hash string
-  BOT_TOKEN       → token from @BotFather
-  SESSION_STRING  → output from generate_session.py
-  SHOP_BOT        → e.g. @slatkifast1bot (optional, has default)
-"""
-
 import asyncio
 import logging
 import os
 from telethon import TelegramClient, events
 from telethon.sessions import StringSession
 
-# ── Load from environment variables ────────────────────────
 API_ID         = int(os.environ["API_ID"])
 API_HASH       = os.environ["API_HASH"]
 BOT_TOKEN      = os.environ["BOT_TOKEN"]
 SESSION_STRING = os.environ["SESSION_STRING"]
 SHOP_BOT       = os.environ.get("SHOP_BOT", "@slatkifast1bot")
 
-# ── Settings ────────────────────────────────────────────────
 CATALOG_BUTTON_LABEL = "Cities"
 
 OUT_OF_STOCK_PHRASES = [
@@ -38,8 +23,7 @@ OUT_OF_STOCK_PHRASES = [
     "empty",
 ]
 
-CHECK_INTERVAL = 300  # seconds between auto-checks
-# ────────────────────────────────────────────────────────────
+CHECK_INTERVAL = 300
 
 logging.basicConfig(
     level=logging.INFO,
@@ -49,7 +33,7 @@ logging.basicConfig(
 log = logging.getLogger(__name__)
 
 monitoring_task = None
-your_chat_id    = None
+your_chat_id = None
 
 
 def is_out_of_stock(text: str) -> bool:
@@ -131,18 +115,19 @@ async def main():
     bot_client = TelegramClient("bot_session", API_ID, API_HASH)
     await bot_client.start(bot_token=BOT_TOKEN)
     log.info("Bot started.")
-  
-@bot_client.on(events.NewMessage(pattern="/debug"))
+
+    @bot_client.on(events.NewMessage(pattern="/debug"))
     async def cmd_debug(event):
         await user_client.send_message(SHOP_BOT, "/start")
         await asyncio.sleep(3)
         messages = await user_client.get_messages(SHOP_BOT, limit=5)
         start_reply = next((m for m in messages if not m.out and m.buttons), None)
         if not start_reply:
-            await event.reply("❌ No buttons found after /start")
+            await event.reply("No buttons found after /start")
             return
         buttons = [b.text for row in start_reply.buttons for b in row]
         await event.reply("Buttons after /start:\n" + "\n".join(buttons))
+
     @bot_client.on(events.NewMessage(pattern="/start"))
     async def cmd_start(event):
         global your_chat_id
@@ -152,7 +137,8 @@ async def main():
             "/check — check stock right now\n"
             "/monitor — auto-check every 5 min\n"
             "/stop — stop monitoring\n"
-            "/status — see current state"
+            "/status — see current state\n"
+            "/debug — show bot buttons"
         )
 
     @bot_client.on(events.NewMessage(pattern="/check"))
