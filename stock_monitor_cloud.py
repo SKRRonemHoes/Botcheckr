@@ -23,7 +23,7 @@ OUT_OF_STOCK_PHRASES = [
     "empty",
 ]
 
-CHECK_INTERVAL = 300
+CHECK_INTERVAL = 60
 
 logging.basicConfig(
     level=logging.INFO,
